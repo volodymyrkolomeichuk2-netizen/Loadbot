@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Luxury Load Sniper · Vova Dispatch</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: #080c10;
+    color: #c8d4e0;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    padding: 24px 16px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; opacity: 0.04;
+    background-image: linear-gradient(#4a9eff 1px, transparent 1px),
+                      linear-gradient(90deg, #4a9eff 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .glow {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 200px; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse, #4a9eff18 0%, transparent 70%);
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 28px; }
+  .header-sub { font-size: 11px; letter-spacing: 6px; color: #4a9eff88; margin-bottom: 6px; }
+  .header-title { font-size: 26px; font-weight: 700; color: #e8f0f8; letter-spacing: 2px; }
+  .header-tag { font-size: 11px; color: #4a9eff66; margin-top: 4px; }
+
+  /* Stats */
+  .stats { display: flex; gap: 12px; margin-bottom: 20px; }
+  .stat-box {
+    flex: 1; background: #0d1520; border-radius: 6px;
+    padding: 10px 14px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; }
+  .stat-label { font-size: 9px; letter-spacing: 3px; color: #4a6688; margin-top: 2px; }
+
+  /* Controls */
+  .controls {
+    background: #0d1520; border: 1px solid #1a2a3a;
+    border-radius: 8px; padding: 16px 18px; margin-bottom: 20px;
+    display: flex; flex-wrap: wrap; gap: 16; align-items: center;
+    gap: 16px;
+  }
+  .ctrl-group { flex: 1; min-width: 160px; }
+  .ctrl-label { font-size: 9px; letter-spacing: 3px; color: #4a6688; margin-bottom: 6px; }
+  .ppm-row { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; accent-color: #4a9eff; height: 4px; }
+  .ppm-val { font-weight: 700; min-width: 36px; }
+
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  .check-label {
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; font-size: 11px;
+  }
+  input[type=checkbox] { accent-color: #44cc88; }
+
+  .btns { display: flex; gap: 8px; }
+  .btn-start {
+    background: #0d1a2a; border: 1px solid #4a9eff;
+    color: #4a9eff; border-radius: 6px; padding: 8px 18px;
+    cursor: pointer; font-size: 11px; letter-spacing: 2px;
+    font-family: inherit; transition: all 0.2s;
+  }
+  .btn-start.running { background: #0d2a1a; border-color: #44cc88; color: #44cc88; }
+  .btn-reset {
+    background: transparent; border: 1px solid #1a2a3a;
+    color: #4a6688; border-radius: 6px; padding: 8px 12px;
+    cursor: pointer; font-size: 11px; font-family: inherit;
+  }
+
+  /* Notifications */
+  .notifs {
+    position: fixed; top: 20px; right: 20px; z-index: 100;
+    display: flex; flex-direction: column; gap: 8px; max-width: 320px;
+  }
+  .notif {
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 10px; line-height: 1.5;
+    animation: slideIn 0.3s ease;
+    transition: opacity 0.5s;
+  }
+  .notif-tag { font-size: 9px; letter-spacing: 2px; margin-bottom: 4px; }
+  .notif.hot { background: #1a1000; border: 1px solid #f0c04066; box-shadow: 0 0 20px #f0c04022; }
+  .notif.hot .notif-tag { color: #f0c040; }
+  .notif.hot .notif-body { color: #e8d080; }
+  .notif.normal { background: #0d1520; border: 1px solid #4a9eff44; }
+  .notif.normal .notif-tag { color: #4a9eff; }
+  .notif.normal .notif-body { color: #8ab0d0; }
+
+  /* Feed */
+  .feed { display: flex; flex-direction: column; gap: 8px; }
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: #2a3a4a; font-size: 12px; letter-spacing: 2px;
+  }
+  .load-card {
+    border-radius: 6px; padding: 12px 16px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    transition: all 0.3s;
+  }
+  .load-card.hot { background: #100e00; border-right: 1px solid #f0c04033; border-top: 1px solid #f0c04033; border-bottom: 1px solid #f0c04033; box-shadow: 0 0 15px #f0c04011; }
+  .load-card.normal { background: #0a1018; border-right: 1px solid #1a2a3a; border-top: 1px solid #1a2a3a; border-bottom: 1px solid #1a2a3a; }
+
+  .car-info { min-width: 180px; flex: 2; }
+  .car-name { font-weight: 700; font-size: 14px; color: #e8f0f8; margin-bottom: 4px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 9px; padding: 2px 6px; border-radius: 3px; letter-spacing: 1px; }
+  .badge-enclosed { background: #1a2a1a; color: #44cc88; border: 1px solid #44cc8833; }
+
+  .route-info { flex: 3; min-width: 200px; }
+  .route-cities { font-size: 12px; color: #8ab0d0; }
+  .route-city { color: #c8d4e0; }
+  .route-arrow { margin: 0 8px; color: #2a4a6a; }
+  .route-sub { font-size: 10px; color: #4a6688; margin-top: 3px; }
+
+  .price-info { text-align: right; min-width: 100px; }
+  .price-ppm { font-size: 18px; font-weight: 700; }
+  .price-ppm span { font-size: 10px; font-weight: 400; }
+  .price-total { font-size: 11px; color: #8ab0d0; margin-top: 2px; }
+
+  .load-time { font-size: 9px; color: #2a4a6a; min-width: 50px; text-align: right; }
+
+  .footer { text-align: center; margin-top: 28px; font-size: 9px; color: #1a2a3a; letter-spacing: 3px; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #080c10; }
+  ::-webkit-scrollbar-thumb { background: #1a2a3a; }
+
+  @media (max-width: 600px) {
+    .header-title { font-size: 18px; }
+    .notifs { max-width: 260px; right: 8px; top: 8px; }
+    .stats { gap: 6px; }
+    .stat-val { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="glow"></div>
+
+<div class="wrap">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-sub">VOVA · DISPATCH INTELLIGENCE</div>
+    <div class="header-title">LUXURY LOAD SNIPER</div>
+    <div class="header-tag">AUTO TRANSPORT · ENCLOSED ONLY · REAL-TIME MONITOR</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-box" style="border: 1px solid #4a9eff22;">
+      <div class="stat-val" id="stat-scanned" style="color:#4a9eff">0</div>
+      <div class="stat-label">SCANNED</div>
+    </div>
+    <div class="stat-box" style="border: 1px solid #44cc8822;">
+      <div class="stat-val" id="stat-matched" style="color:#44cc88">0</div>
+      <div class="stat-label">MATCHED</div>
+    </div>
+    <div class="stat-box" style="border: 1px solid #f0c04022;">
+      <div class="stat-val" id="stat-hot" style="color:#f0c040">0</div>
+      <div class="stat-label">HOT ALERTS</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-label">MIN $/MILE</div>
+      <div class="ppm-row">
+        <input type="range" id="ppm-range" min="1.0" max="3.0" step="0.1" value="1.5" />
+        <span class="ppm-val" id="ppm-display" style="color:#4a9eff">$1.5</span>
+      </div>
+    </div>
+    <div class="checks">
+      <label class="check-label">
+        <input type="checkbox" id="south-only" />
+        <span id="south-label" style="color:#4a6688">SOUTH ONLY</span>
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="exotic-only" />
+        <span id="exotic-label" style="color:#4a6688">EXOTIC / ULTRA ONLY</span>
+      </label>
+    </div>
+    <div class="btns">
+      <button class="btn-start" id="btn-start">▶ START</button>
+      <button class="btn-reset" id="btn-reset">↺</button>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="notifs" id="notifs"></div>
+
+  <!-- Feed -->
+  <div class="feed" id="feed">
+    <div class="empty" id="empty-msg">▶ НАЖМИ START — БОТ НАЧНЁТ СКАНИРОВАТЬ ГРУЗЫ</div>
+  </div>
+
+  <div class="footer">DEMO · NO REAL API CONNECTED · VOVA DISPATCH INTELLIGENCE v0.1</div>
+</div>
+
+<script>
+const CARS = [
+  { make:"Ferrari", model:"488 Spider", year:2023, value:"$285,000", tag:"EXOTIC" },
+  { make:"Lamborghini", model:"Huracán", year:2022, value:"$248,000", tag:"EXOTIC" },
+  { make:"Porsche", model:"911 GT3", year:2024, value:"$172,000", tag:"LUXURY" },
+  { make:"Bentley", model:"Continental GT", year:2023, value:"$215,000", tag:"LUXURY" },
+  { make:"McLaren", model:"720S", year:2022, value:"$315,000", tag:"EXOTIC" },
+  { make:"Rolls-Royce", model:"Ghost", year:2024, value:"$380,000", tag:"ULTRA" },
+  { make:"Aston Martin", model:"DB11", year:2023, value:"$205,000", tag:"LUXURY" },
+  { make:"Maserati", model:"GranTurismo", year:2024, value:"$175,000", tag:"LUXURY" },
+  { make:"Mercedes", model:"AMG G63", year:2023, value:"$165,000", tag:"LUXURY" },
+  { make:"BMW", model:"M8 Competition", year:2024, value:"$138,000", tag:"LUXURY" },
+];
+
+const ROUTES = [
+  { from:"Miami, FL", to:"Dallas, TX", miles:1310 },
+  { from:"Los Angeles, CA", to:"Miami, FL", miles:2757 },
+  { from:"New York, NY", to:"Miami, FL", miles:1280 },
+  { from:"Chicago, IL", to:"Houston, TX", miles:1090 },
+  { from:"Lincoln, NE", to:"Miami, FL", miles:1720 },
+  { from:"Lincoln, NE", to:"Dallas, TX", miles:870 },
+  { from:"Denver, CO", to:"Miami, FL", miles:2100 },
+  { from:"Seattle, WA", to:"Phoenix, AZ", miles:1420 },
+];
+
+const BROKERS = ["AutoVIP Logistics","LuxuryMove Pro","EliteHaul LLC","CarGo Premium","SwiftLux Transport"];
+const SOUTH = ["Miami","Dallas","Houston","Phoenix","Atlanta","Austin","Tampa"];
+
+const TAG_COLORS = {
+  EXOTIC: { bg:"#ff6b2b22", text:"#ff6b2b", border:"#ff6b2b44" },
+  ULTRA:  { bg:"#f0c04022", text:"#f0c040", border:"#f0c04044" },
+  LUXURY: { bg:"#4a9eff22", text:"#4a9eff", border:"#4a9eff44" },
+};
+
+let running = false;
+let interval = null;
+let loadId = 1;
+let stats = { scanned:0, matched:0, hot:0 };
+let loads = [];
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function generateLoad() {
+  const car = rand(CARS);
+  const route = rand(ROUTES);
+  const ppm = parseFloat((1.2 + Math.random() * 1.8).toFixed(2));
+  const total = Math.round(route.miles * ppm);
+  const broker = rand(BROKERS);
+  const isHot = ppm > 2.2 || car.tag === "EXOTIC" || car.tag === "ULTRA";
+  return { id: loadId++, car, route, ppm, total, broker, isHot, time: new Date() };
+}
+
+function ppmColor(ppm) {
+  if (ppm >= 2.5) return "#f0c040";
+  if (ppm >= 2.0) return "#ff6b2b";
+  if (ppm >= 1.5) return "#4a9eff";
+  return "#666";
+}
+
+function getMinPpm() { return parseFloat(document.getElementById('ppm-range').value); }
+function getSouthOnly() { return document.getElementById('south-only').checked; }
+function getExoticOnly() { return document.getElementById('exotic-only').checked; }
+
+function matchesFilters(load) {
+  if (load.ppm < getMinPpm()) return false;
+  if (getSouthOnly() && !SOUTH.some(c => load.route.to.includes(c))) return false;
+  if (getExoticOnly() && load.car.tag !== "EXOTIC" && load.car.tag !== "ULTRA") return false;
+  return true;
+}
+
+function updateStats() {
+  document.getElementById('stat-scanned').textContent = stats.scanned;
+  document.getElementById('stat-matched').textContent = stats.matched;
+  document.getElementById('stat-hot').textContent = stats.hot;
+}
+
+function addNotification(load) {
+  const notifs = document.getElementById('notifs');
+  const el = document.createElement('div');
+  el.className = `notif ${load.isHot ? 'hot' : 'normal'}`;
+  el.innerHTML = `
+    <div class="notif-tag">${load.isHot ? '🔥 TELEGRAM · HOT LOAD ALERT' : '📱 TELEGRAM · NEW MATCH'}</div>
+    <div class="notif-body">🚗 ${load.car.make} ${load.car.model} · ${load.route.from} → ${load.route.to} · $${load.ppm}/mi · $${load.total.toLocaleString()}</div>
+  `;
+  notifs.prepend(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 500); }, 7000);
+}
+
+function renderLoad(load, opacity) {
+  const tag = TAG_COLORS[load.car.tag];
+  const t = load.time;
+  const timeStr = t.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  const div = document.createElement('div');
+  div.className = `load-card ${load.isHot ? 'hot' : 'normal'}`;
+  div.style.borderLeft = `3px solid ${ppmColor(load.ppm)}`;
+  div.style.opacity = opacity;
+  div.innerHTML = `
+    <div class="car-info">
+      <div class="car-name">${load.car.year} ${load.car.make} ${load.car.model} ${load.isHot ? '🔥' : ''}</div>
+      <div class="badges">
+        <span class="badge" style="background:${tag.bg};color:${tag.text};border:1px solid ${tag.border}">${load.car.tag}</span>
+        <span class="badge badge-enclosed">ENCLOSED</span>
+      </div>
+    </div>
+    <div class="route-info">
+      <div class="route-cities">
+        <span class="route-city">${load.route.from}</span>
+        <span class="route-arrow">→</span>
+        <span class="route-city">${load.route.to}</span>
+      </div>
+      <div class="route-sub">${load.route.miles.toLocaleString()} miles · ${load.broker}</div>
+    </div>
+    <div class="price-info">
+      <div class="price-ppm" style="color:${ppmColor(load.ppm)}">$${load.ppm.toFixed(2)}<span>/mi</span></div>
+      <div class="price-total">$${load.total.toLocaleString()} total</div>
+    </div>
+    <div class="load-time">${timeStr}</div>
+  `;
+  return div;
+}
+
+function refreshFeed() {
+  const feed = document.getElementById('feed');
+  const empty = document.getElementById('empty-msg');
+  if (loads.length === 0) {
+    if (!empty) {
+      feed.innerHTML = '<div class="empty" id="empty-msg">▶ НАЖМИ START — БОТ НАЧНЁТ СКАНИРОВАТЬ ГРУЗЫ</div>';
+    }
+    return;
+  }
+  feed.innerHTML = '';
+  loads.forEach((load, i) => {
+    const opacity = Math.max(0.4, 1 - i * 0.04);
+    feed.appendChild(renderLoad(load, opacity));
+  });
+}
+
+function tick() {
+  const load = generateLoad();
+  stats.scanned++;
+  if (matchesFilters(load)) {
+    stats.matched++;
+    if (load.isHot) { stats.hot++; addNotification(load); }
+    loads.unshift(load);
+    if (loads.length > 20) loads.pop();
+    refreshFeed();
+  }
+  updateStats();
+}
+
+document.getElementById('btn-start').addEventListener('click', () => {
+  running = !running;
+  const btn = document.getElementById('btn-start');
+  if (running) {
+    btn.textContent = '⏸ PAUSE';
+    btn.classList.add('running');
+    interval = setInterval(tick, 1800);
+  } else {
+    btn.textContent = '▶ START';
+    btn.classList.remove('running');
+    clearInterval(interval);
+  }
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  running = false;
+  clearInterval(interval);
+  loads = [];
+  stats = { scanned:0, matched:0, hot:0 };
+  loadId = 1;
+  document.getElementById('btn-start').textContent = '▶ START';
+  document.getElementById('btn-start').classList.remove('running');
+  document.getElementById('notifs').innerHTML = '';
+  updateStats();
+  refreshFeed();
+});
+
+document.getElementById('ppm-range').addEventListener('input', function() {
+  const v = parseFloat(this.value);
+  document.getElementById('ppm-display').textContent = '$' + v.toFixed(1);
+  document.getElementById('ppm-display').style.color = ppmColor(v);
+});
+
+document.getElementById('south-only').addEventListener('change', function() {
+  document.getElementById('south-label').style.color = this.checked ? '#44cc88' : '#4a6688';
+});
+
+document.getElementById('exotic-only').addEventListener('change', function() {
+  document.getElementById('exotic-label').style.color = this.checked ? '#f0c040' : '#4a6688';
+});
+</script>
+</body>
+</html>
